@@ -7,6 +7,7 @@ import webrtcvad
 from scipy import signal
 from scipy.fft import dct
 from scipy.io import wavfile
+from scipy.special import expit
 
 from .detection import enabled, predict, speech_input
 from .images import colors
@@ -74,6 +75,25 @@ def features(samples, sr, window, overlap):
     return stats, [10 * np.log10(power + 1e-10), mel, mfcc, energy[:, None]]
 
 
+def speech_summary(segments: list[dict]) -> dict:
+    valid = [s for s in segments if "prediction" in s]
+    summary = dict(
+        scored=len(valid),
+        total=len(segments),
+        scored_seconds=sum(s["end"] - s["start"] for s in valid),
+    )
+    if not valid:
+        return dict(**summary, status="Inconclusive", score=None)
+    logits = [s["prediction"]["logit"] for s in valid]
+    durations = [s["end"] - s["start"] for s in valid]
+    return dict(
+        **summary,
+        status="Scored windows only",
+        score=float(expit(np.average(logits, weights=durations))),
+        method="Duration-weighted mean speech logit, then sigmoid. Uncalibrated.",
+    )
+
+
 def analyze_audio(p: Path, out: Path, cfg, tick):
     start = time.perf_counter()
     sr = cfg.sample_rate
@@ -135,6 +155,7 @@ def analyze_audio(p: Path, out: Path, cfg, tick):
     ]
     return dict(
         segments=segments,
+        speech_summary=speech_summary(segments),
         waveform=peaks,
         sample_rate=sr,
         dynamic_range_db=float(20 * np.log10((max(levels) + 1e-7) / (min(levels) + 1e-7))),

@@ -114,3 +114,19 @@ def test_ownership(client, samples, monkeypatch):
     assert client.get("/api/v1/investigations/" + case).status_code == 404
     del client.headers["x-api-key"]
     assert client.get("/api/v1/investigations").status_code == 401
+
+
+def test_speech_coverage():
+    from backend.app.sound import speech_summary
+
+    rows = [dict(start=0, end=1)]
+    assert speech_summary(rows)["score"] is None
+    rows.extend(
+        [
+            dict(start=1, end=3, prediction=dict(logit=1)),
+            dict(start=3, end=4, prediction=dict(logit=-2)),
+        ]
+    )
+    result = speech_summary(rows)
+    assert result["score"] == pytest.approx(0.5)
+    assert result["scored"] == 2 and result["total"] == 3 and result["scored_seconds"] == 3
