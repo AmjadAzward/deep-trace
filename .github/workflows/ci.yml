@@ -39,3 +39,33 @@ jobs:
           make e2e
       - name: Check Compose configuration
         run: DEEPTRACE_KEYS=$(openssl rand -hex 32) POSTGRES_PASSWORD=$(openssl rand -hex 32) docker compose config --quiet
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise authenticated web proxy, PostgreSQL, Redis and Celery
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          export DEEPTRACE_KEYS=$(openssl rand -hex 32)
+          trap 'docker compose down -v' EXIT
+          docker compose up --build --wait --wait-timeout 150
+          endpoint=http://127.0.0.1:3000/api/v1
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 "$endpoint/health"
+          call() { curl --fail-with-body -sS -H "x-api-key: $DEEPTRACE_KEYS" "$@"; }
+          case_id=$(call -H "Origin: http://127.0.0.1:3000" -H 'Content-Type: application/json' -d '{"name":"Compose smoke"}' "$endpoint/investigations" | jq -er .id)
+          file_id=$(call -F "investigation_id=$case_id" -F "file=@frontend/public/range.png" "$endpoint/evidence/upload" | jq -er .id)
+          job_id=$(call -H 'Content-Type: application/json' -d "{\"evidence_id\":\"$file_id\"}" "$endpoint/analyze/image" | jq -er .id)
+          for attempt in {1..60}; do
+            status=$(call "$endpoint/jobs/$job_id" | jq -er .status)
+            if [ "$status" = Completed ]; then
+              call -X DELETE "$endpoint/investigations/$case_id"
+              exit 0
+            fi
+            if [ "$status" = Failed ]; then break; fi
+            sleep 1
+          done
+          docker compose logs --tail 30 api worker
+          exit 1
