@@ -2,6 +2,7 @@ import { GeistSans } from "geist/font/sans";
 import "@fontsource/jetbrains-mono/400.css";
 import "./style.css";
 export const metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "http://127.0.0.1:3000"),
   title: "DeepTrace • Media forensics",
   description: "Investigate the digital. Understand the authentic.",
   openGraph: {
