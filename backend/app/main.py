@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import json
 import os
 import secrets
 import shutil
@@ -12,11 +13,11 @@ from typing import Literal
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from fastapi import APIRouter, FastAPI, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import APIRouter, FastAPI, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import jobs, media
+from . import jobs, media, reports
 from . import registry as reg
 from . import store as db
 
@@ -344,3 +345,146 @@ def manage(
     reg.verified.cache_clear()
     reg.session.cache_clear()
     return reg.details(key)
+
+
+@api.post("/analyze/{mode}")
+def analyze(
+    request: Request,
+    mode: Literal["image", "audio", "video", "metadata", "provenance", "forensics"],
+    cfg: jobs.Config,
+):
+    return jobs.submit(user(request), mode, cfg)
+
+
+@api.post("/jobs/{uid}/{action}")
+def control(request: Request, uid: str, action: Literal["retry", "cancel"]):
+    owner = user(request)
+    j = db.get(owner, "jobs", uid)
+    if action == "retry":
+        return jobs.submit(owner, j["mode"], jobs.Config(**j["config"]))
+    if j["status"] not in db.ACTIVE:
+        raise HTTPException(409, "Already finished")
+    return db.patch(owner, "jobs", uid, status="Cancelling")
+
+
+@api.get("/jobs/{uid}/events")
+async def events(request: Request, uid: str):
+    owner = user(request)
+    db.get(owner, "jobs", uid)
+
+    async def feed():
+        while not await request.is_disconnected():
+            j = await asyncio.to_thread(db.get, owner, "jobs", uid)
+            j.pop("result", None)
+            yield "data: " + json.dumps(j) + "\n\n"
+            if j["status"] not in db.ACTIVE:
+                return
+            await asyncio.sleep(0.75)
+
+    return StreamingResponse(feed(), media_type="text/event-stream")
+
+
+@api.get("/analyses/{uid}/artifacts/{name}")
+def artifact(request: Request, uid: str, name: str):
+    j = db.get(user(request), "jobs", uid)
+    if name not in j.get("result", {}).get("artifacts", {}):
+        raise HTTPException(404, "Artifact unavailable")
+    return FileResponse(db.folder(uid) / name)
+
+
+@api.get("/analyses/{uid}/{part}")
+def parts(request: Request, uid: str, part: Literal["frames", "segments", "explanations"]):
+    data = db.get(user(request), "jobs", uid).get("result", {})
+    if part == "explanations":
+        return [
+            row["explanation"] for row in [data, *data.get("faces", [])] if "explanation" in row
+        ]
+    return data.get(part, [])
+
+
+@api.post("/reports")
+def report(request: Request, opts: reports.Options):
+    return reports.generate(user(request), opts)
+
+
+@api.get("/reports/{uid}/download")
+def download(request: Request, uid: str, format: Literal["html", "json", "pdf", "csv"] = "pdf"):
+    db.get(user(request), "reports", uid)
+    return FileResponse(
+        db.folder(uid) / ("report." + format), filename=f"DeepTrace-{uid[:8]}.{format}"
+    )
+
+
+class Pair(BaseModel):
+    left: str
+    right: str
+
+
+@api.post("/compare")
+def compare(request: Request, pair: Pair):
+    import base64
+    import io
+
+    from PIL import ImageChops
+
+    from .images import load_image
+
+    a, b = [db.get(user(request), "evidence", key) for key in (pair.left, pair.right)]
+    result = dict(same_digest=a["sha256"] == b["sha256"], aligned=False)
+    if a["media"] == b["media"] == "image":
+        x, y = [load_image(jobs.original(e), 960) for e in (a, b)]
+        buf = io.BytesIO()
+        ImageChops.difference(x, y.resize(x.size)).save(buf, "PNG")
+        result.update(
+            difference=base64.b64encode(buf.getvalue()).decode(),
+            normalization="Right resized to left. No registration.",
+        )
+    return result
+
+
+@api.post("/live")
+def live(file: UploadFile):
+    import tempfile
+
+    from .detection import vision
+    from .images import load_image
+
+    if KEYS:
+        raise HTTPException(403, "Local mode only")
+    with tempfile.TemporaryDirectory(dir=reg.ROOT) as d:
+        p = Path(d) / "camera.jpg"
+        p.write_bytes(file.file.read(2000000))
+        media.inspect(p, "image/jpeg")
+        return vision(load_image(p, 640), Path(d), jobs.Config(evidence_id="live"), lambda *_: None)
+
+
+Collection = Literal["investigations", "evidence", "activity", "jobs", "analyses", "reports"]
+
+
+@api.get("/{kind}")
+def index(
+    request: Request,
+    kind: Collection,
+    parent: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    rows = db.listing(user(request), "jobs" if kind == "analyses" else kind, parent, limit, offset)
+    if kind == "jobs":
+        for j in rows:
+            j.pop("result", None)
+    return rows
+
+
+@api.get("/{kind}/{uid}")
+def show(request: Request, kind: Collection, uid: str):
+    return db.get(user(request), "jobs" if kind == "analyses" else kind, uid)
+
+
+@api.delete("/{kind}/{uid}")
+def delete(request: Request, kind: Literal["investigations", "evidence", "reports"], uid: str):
+    db.remove(user(request), kind, uid)
+    return {"deleted": uid}
+
+
+app.include_router(api)
