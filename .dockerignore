@@ -1,0 +1,10 @@
+.git
+.env*
+artifacts
+datasets
+.venv
+**/__pycache__
+**/*.onnx
+**/*.safetensors
+**/.next
+**/node_modules

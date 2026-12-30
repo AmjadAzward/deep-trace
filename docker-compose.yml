@@ -1,0 +1,60 @@
+x-environment: &shared
+  HOSTED: "1"
+  DEEPTRACE_KEYS: ${DEEPTRACE_KEYS:?Set a long random key in .env}
+  DATABASE_URL: postgresql+psycopg://trace:${POSTGRES_PASSWORD:?Set a random hex password in .env}@db/trace
+  REDIS_URL: redis://redis:6379/0
+  SITE_URL: ${SITE_URL:-http://127.0.0.1:3000}
+  SECURE_COOKIES: ${SECURE_COOKIES:-0}
+  MAX_MB: ${MAX_MB:-80}
+  MAX_SECONDS: ${MAX_SECONDS:-300}
+  MAX_PIXELS: ${MAX_PIXELS:-16000000}
+  RATE_LIMIT: ${RATE_LIMIT:-600}
+  DEMO: ${DEMO:-0}
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "trace"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+  api:
+    build: {context: ., dockerfile: backend/Dockerfile, target: api}
+    environment: *shared
+    volumes: [media:/data]
+    mem_limit: 2g
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      retries: 12
+  worker:
+    build: {context: ., dockerfile: backend/Dockerfile, target: worker}
+    environment: *shared
+    volumes: [media:/data]
+    mem_limit: 3g
+    cpus: 2
+    depends_on:
+      api: {condition: service_healthy}
+  web:
+    build:
+      context: frontend
+      args:
+        SITE_URL: ${SITE_URL:-http://127.0.0.1:3000}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  media:
+  pg:
