@@ -1,5 +1,8 @@
 name: Verify DeepTrace
-on: [push, pull_request]
+on:
+  push:
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
+  pull_request:
 permissions:
   contents: read
 concurrency:
