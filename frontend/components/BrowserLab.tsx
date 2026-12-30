@@ -106,6 +106,11 @@ function Inspect({ file }: { file: File }) {
     [error, warn] = useState("");
   const audio = useRef<HTMLAudioElement>(null);
   const [stats, measure] = useState<AudioInfo>();
+  const [notes, annotate] = useState<
+    { seconds: number | null; text: string; view: string }[]
+  >([]);
+  const [expected, verify] = useState("");
+  const [include, includeNotes] = useState(false);
   const [quality, q] = useState(85);
   const [mode, choose] = useState<Layer>(layers[0]);
   const [histogram, bins] = useState<number[][]>([]);
@@ -187,6 +192,30 @@ function Inspect({ file }: { file: File }) {
   }
   const fail = () =>
     warn("Unsupported codec or invalid media. Try another file.");
+  function exportFindings() {
+    const report = {
+      created: new Date().toISOString(),
+      name: file.name,
+      bytes: file.size,
+      type: file.type,
+      sha256: hash,
+      ...(kind === "image"
+        ? { view: rendered, dimensions: detail, rgbHistogram: histogram }
+        : kind === "audio"
+          ? { firstChannel: stats }
+          : { capture: detail }),
+      ...(include ? { notes } : {}),
+      limitations:
+        "Browser measurements only. No model inference or provenance verification. These results cannot establish authenticity.",
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
+    );
+    a.download = "deeptrace-" + hash.slice(0, 12) + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
   if (!url) return <p>Reading file…</p>;
   return (
     <>
@@ -196,6 +225,27 @@ function Inspect({ file }: { file: File }) {
           {file.size.toLocaleString()} bytes · {detail}
         </p>
         <code>SHA-256 · {hash || "Calculating…"}</code>
+        {hash && (
+          <details>
+            <summary>Compare SHA-256</summary>
+            <input
+              aria-label="Expected SHA-256"
+              className="wide"
+              placeholder="Paste a known digest"
+              value={expected}
+              onChange={(e) => verify(e.target.value.trim().toLowerCase())}
+            />
+            <p role="status">
+              {!expected
+                ? ""
+                : !/^[a-f0-9]{64}$/.test(expected)
+                  ? "Enter 64 hexadecimal characters"
+                  : hash === expected
+                    ? "Digest matches"
+                    : "Digest mismatch"}
+            </p>
+          </details>
+        )}
         {error && <p role="alert">{error}</p>}
       </div>
       {kind === "audio" ? (
@@ -356,6 +406,93 @@ function Inspect({ file }: { file: File }) {
           </div>
         </div>
       )}
+      <div className="card">
+        <small>REVIEW NOTES</small>
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const field = e.currentTarget.elements.namedItem(
+              "observation",
+            ) as HTMLInputElement;
+            if (!field.value.trim()) return;
+            annotate([
+              ...notes,
+              {
+                seconds: (audio.current || video.current)?.currentTime ?? null,
+                text: field.value.trim(),
+                view: kind === "image" ? rendered : kind,
+              },
+            ]);
+            field.value = "";
+          }}
+        >
+          <input
+            style={{ flex: 1 }}
+            name="observation"
+            aria-label="Observation"
+            placeholder={
+              kind === "image"
+                ? "Describe this layer…"
+                : "Mark the current playback time…"
+            }
+            maxLength={1000}
+            required
+          />
+          <button>Add note</button>
+        </form>
+        {notes.map((n, i) => (
+          <div key={i} className="entry">
+            {n.seconds !== null ? (
+              <button
+                onClick={() => {
+                  const el = audio.current || video.current;
+                  if (el) {
+                    el.pause();
+                    el.currentTime = n.seconds!;
+                  }
+                }}
+              >
+                {n.seconds.toFixed(2)} s
+              </button>
+            ) : (
+              <code>{n.view}</code>
+            )}
+            <p>{n.text}</p>
+            <button
+              onClick={() => annotate(notes.filter((_, index) => index !== i))}
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        <p>
+          Switching files or closing this tab clears notes. The JSON export
+          contains the filename, digest and current measurements.
+        </p>
+        <div className="row">
+          <label>
+            <input
+              type="checkbox"
+              checked={include}
+              onChange={(e) => includeNotes(e.target.checked)}
+            />
+            Include notes
+          </label>
+          <button
+            className="primary"
+            disabled={
+              !hash ||
+              !!error ||
+              !(kind === "image" ? rendered : kind === "audio" ? stats : detail)
+            }
+            onClick={exportFindings}
+          >
+            <Download />
+            Export JSON
+          </button>
+        </div>
+      </div>
     </>
   );
 }
@@ -402,7 +539,7 @@ export default function BrowserLab({
           <h1>{section === "docs" ? "Field guide" : "Inspect media"}</h1>
           <p>
             <ShieldCheck /> Files stay in this browser tab. AI detectors, case
-            storage, C2PA and reports require the self-hosted application.
+            storage, C2PA and PDF reports require the self-hosted application.
           </p>
         </div>
         {section !== "docs" && (
@@ -420,6 +557,7 @@ export default function BrowserLab({
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) open(f);
+                    e.target.value = "";
                   }}
                 />
                 <button
