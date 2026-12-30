@@ -218,7 +218,7 @@ export default function BrowserLab({
         </a>
         <a
           className="button"
-          href={section === "docs" ? "/dashboard" : "/docs"}
+          href={section === "docs" ? "/browser" : "/browser#guide"}
         >
           {section === "docs" ? "Open lab" : "Field guide"}
         </a>
@@ -273,7 +273,7 @@ export default function BrowserLab({
           </>
         )}
         <div className="card">
-          <h3>How to read the results</h3>
+          <h3 id="guide">How to read the results</h3>
           <p>
             Compare SHA-256 with a known copy to check whether the bytes match.
             The digest cannot establish when or how the file was made.

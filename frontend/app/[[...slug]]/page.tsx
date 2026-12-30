@@ -9,6 +9,7 @@ export default async function Page({
 }) {
   const [section, id, extra] = (await params).slug || [];
   const browserOnly = Boolean(process.env.VERCEL && !process.env.API_ORIGIN);
+  if (section === "browser" && !id) return <BrowserLab section="dashboard" />;
   if (!section) return <Landing browserOnly={browserOnly} />;
   if (
     extra ||

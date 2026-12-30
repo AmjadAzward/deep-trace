@@ -311,6 +311,13 @@ function Shell(props: Route) {
               }}
             >
               <h3>{access.error.message}</h3>
+              <p>
+                Use your private workspace key. Uploaded files are stored on the
+                configured server until deletion or case expiry.
+              </p>
+              <a href="/browser">
+                Inspect a file in this tab without uploading
+              </a>
               <input type="password" placeholder="API key" name="key" />
               <button>Connect</button>
             </form>

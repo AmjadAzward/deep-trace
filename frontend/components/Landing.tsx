@@ -25,8 +25,8 @@ export default function Landing({
         </a>
         <a href="/docs">Documentation</a>
         {!browserOnly && (
-          <a href="https://github.com/AmjadAzward/deep-trace">
-            GitHub <ArrowUpRight />
+          <a href="/browser">
+            Browser lab <ArrowUpRight />
           </a>
         )}
         <a className="button" href="/dashboard">
@@ -45,7 +45,7 @@ export default function Landing({
             <p>
               {browserOnly
                 ? "Inspect image compression, capture video frames and explore audio waveforms. Your files stay in your browser."
-                : "Inspect images, video and speech with local detectors. Trace each observation back to the original file and export your findings."}
+                : "Analyze images, video and speech on your configured server. Trace each observation back to the original file and export your findings."}
             </p>
             <div className="row">
               <a className="primary button" href="/investigations">
@@ -126,7 +126,7 @@ export default function Landing({
           <ShieldCheck />{" "}
           {browserOnly
             ? "Browser processing · Self-hosted edition shown below"
-            : "Local processing & C2PA"}{" "}
+            : "Private workspace & C2PA"}{" "}
           <Focus /> Occlusion explanations <Boxes /> Next.js · FastAPI · ONNX
           Runtime
         </div>
