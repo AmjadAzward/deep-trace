@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="#workspace-gallery"><img src="docs/assets/banner.svg" alt="DeepTrace — Investigate the digital. Understand the authentic." width="100%" /></a>
+<a href="https://deep-trace-mu.vercel.app/"><img src="docs/assets/banner.svg" alt="DeepTrace — Investigate the digital. Understand the authentic." width="100%" /></a>
 
-[**Explore a case**](#explore-a-case) · [Workspace gallery](#workspace-gallery) · [**Quick start**](#start-locally) · [Model cards](MODEL_CARD.md) · [API reference](docs/api-reference.md) · [Docker](docs/deployment.md)
+[**Open live lab**](https://deep-trace-mu.vercel.app/dashboard) · [Explore a case](#explore-a-case) · [Workspace gallery](#workspace-gallery) · [**Quick start**](#start-locally) · [Model cards](MODEL_CARD.md) · [API reference](docs/api-reference.md) · [Docker](docs/deployment.md)
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16_App_Router-101827?style=for-the-badge&logo=nextdotjs&logoColor=white)](frontend/app)
 [![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](frontend/components)
@@ -26,6 +26,12 @@ A detector flagged a photograph. Which regions influenced the score? Did the fil
 
 > [!IMPORTANT]
 > Detector scores are uncalibrated. In local testing, the image classifier flagged a NASA photograph and the speech classifier missed synthesized speech. Review the [observed errors](MODEL_CARD.md) before interpreting a result.
+
+## Try DeepTrace online
+
+[Open the browser lab](https://deep-trace-mu.vercel.app/dashboard) and select **Try sample image**. Change JPEG quality, choose **Recalculate** and save the difference layer as a PNG. You can also open a local file up to 25 MiB to calculate SHA-256, inspect a waveform or capture a video frame. Files stay in the browser tab. Playback depends on browser codec support. For example, Chromium accepted our WebM fixture but could not decode an MPEG-4 Part 2 clip in an MP4 container.
+
+The [live Vercel edition](https://deep-trace-mu.vercel.app/) runs without a server-side analysis worker. For case storage, ONNX detectors, C2PA verification and reports, use the [full self-hosted workspace](#start-locally) shown below.
 
 ## Explore a case
 
