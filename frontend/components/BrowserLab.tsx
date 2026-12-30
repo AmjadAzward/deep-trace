@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { layers, pixels, type Layer } from "../lib/measure";
 import { Download, ShieldCheck } from "lucide-react";
 
 function Scope({ url }: { url: string }) {
@@ -50,6 +51,14 @@ function Inspect({ file }: { file: File }) {
     [detail, describe] = useState(""),
     [error, warn] = useState("");
   const [quality, q] = useState(85);
+  const [mode, choose] = useState<Layer>(layers[0]);
+  const [histogram, bins] = useState<number[][]>([]);
+  const [sample, read] = useState(
+    "Move over the image to inspect a working pixel",
+  );
+  const rgba = useRef<ImageData | null>(null);
+  const generation = useRef(0);
+  const [rendered, record] = useState("");
   const source = useRef<HTMLImageElement>(null),
     video = useRef<HTMLVideoElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -70,7 +79,8 @@ function Inspect({ file }: { file: File }) {
       .catch(() => warn("Hash unavailable"));
     return () => URL.revokeObjectURL(u);
   }, [file]);
-  function analyze() {
+  function analyze(layer: Layer = mode) {
+    const ticket = ++generation.current;
     const v = video.current,
       img = source.current,
       c = canvas.current!;
@@ -93,8 +103,21 @@ function Inspect({ file }: { file: File }) {
     );
     if (v) return;
     const original = g.getImageData(0, 0, c.width, c.height);
+    rgba.current = original;
+    const { output, histogram } = pixels(original.data, c.width, layer);
+    bins(histogram);
+    if (layer !== layers[0]) {
+      const plane = g.createImageData(c.width, c.height);
+      plane.data.set(output);
+      g.putImageData(plane, 0, 0);
+      record(layer);
+      return;
+    }
+    record("");
     const jpeg = new Image();
     jpeg.onload = () => {
+      if (ticket !== generation.current) return;
+      record(layer + " · quality " + quality);
       g.drawImage(jpeg, 0, 0);
       const compressed = g.getImageData(0, 0, c.width, c.height);
       for (let i = 0; i < compressed.data.length; i++)
@@ -131,7 +154,28 @@ function Inspect({ file }: { file: File }) {
               <img
                 src={url}
                 alt="Source"
-                onLoad={analyze}
+                onPointerMove={(ev) => {
+                  const a = rgba.current;
+                  if (!a) return;
+                  const box = ev.currentTarget.getBoundingClientRect();
+                  const x = Math.floor(
+                      ((ev.clientX - box.left) * a.width) / box.width,
+                    ),
+                    y = Math.floor(
+                      ((ev.clientY - box.top) * a.height) / box.height,
+                    );
+                  if (x < 0 || x >= a.width || y < 0 || y >= a.height) return;
+                  const start = 4 * (x + y * a.width);
+                  read(
+                    "x " +
+                      x +
+                      " · y " +
+                      y +
+                      " · RGBA " +
+                      a.data.slice(start, start + 4).join(" / "),
+                  );
+                }}
+                onLoad={() => analyze()}
                 onError={fail}
                 ref={source}
               />
@@ -140,18 +184,67 @@ function Inspect({ file }: { file: File }) {
                 src={url}
                 controls
                 ref={video}
-                onLoadedData={analyze}
-                onSeeked={analyze}
+                onLoadedData={() => analyze()}
+                onSeeked={() => analyze()}
                 onError={fail}
               />
             )}
+            {kind === "image" && (
+              <>
+                <code>{sample}</code>
+                <small>RGB HISTOGRAM · LOG SCALE</small>
+                <svg
+                  style={{ width: "100%", height: 100 }}
+                  viewBox="0 0 256 80"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="RGB histogram"
+                >
+                  {histogram.map((row, i) => {
+                    const max = Math.log1p(Math.max(1, ...histogram.flat()));
+                    return (
+                      <polyline
+                        key={i}
+                        points={row
+                          .map(
+                            (v, n) =>
+                              n + "," + (79 - (77 * Math.log1p(v)) / max),
+                          )
+                          .join(" ")}
+                        fill="none"
+                        stroke={["#fb7185", "#34d399", "#60a5fa"][i]}
+                      />
+                    );
+                  })}
+                </svg>
+              </>
+            )}
           </div>
           <div className="card">
+            {kind === "image" && (
+              <label>
+                Analysis layer
+                <select
+                  value={mode}
+                  onChange={(e) => {
+                    const value = e.target.value as Layer;
+                    choose(value);
+                    analyze(value);
+                  }}
+                >
+                  {layers.map((layer) => (
+                    <option key={layer}>{layer}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <small>
-              {kind === "video" ? "FRAME CAPTURE" : "JPEG DIFFERENCE ×12"}
+              {kind === "video"
+                ? "FRAME CAPTURE"
+                : rendered || "Preparing layer…"}
             </small>
             <canvas className="wide" ref={canvas} />
-            {kind === "image" && (
+            {kind === "image" && mode === layers[0] && (
               <label>
                 Quality {quality}
                 <input
@@ -164,11 +257,11 @@ function Inspect({ file }: { file: File }) {
               </label>
             )}
             <div className="row">
-              <button onClick={analyze}>
+              <button onClick={() => analyze()}>
                 {kind === "video" ? "Capture current frame" : "Recalculate"}
               </button>
               <button
-                disabled={!detail}
+                disabled={!detail || (kind === "image" && !rendered)}
                 onClick={() => {
                   const a = document.createElement("a");
                   a.href = canvas.current!.toDataURL();
