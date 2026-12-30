@@ -1,16 +1,86 @@
-<p align="center"><img src="frontend/public/mark.svg" width="68" alt="DeepTrace fingerprint and waveform"></p>
+<div align="center">
+
+<a href="#workspace-gallery"><img src="docs/assets/banner.svg" alt="DeepTrace — Investigate the digital. Understand the authentic." width="100%" /></a>
+
+[**Explore a case**](#explore-a-case) · [Workspace gallery](#workspace-gallery) · [**Quick start**](#start-locally) · [Model cards](MODEL_CARD.md) · [API reference](docs/api-reference.md) · [Docker](docs/deployment.md)
+
+[![Next.js 16](https://img.shields.io/badge/Next.js-16_App_Router-101827?style=for-the-badge&logo=nextdotjs&logoColor=white)](frontend/app)
+[![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](frontend/components)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-0891B2?style=for-the-badge&logo=tailwindcss&logoColor=white)](frontend/package.json)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-0F766E?style=for-the-badge&logo=fastapi&logoColor=white)](backend/app/main.py)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-CPU-5546B8?style=for-the-badge&logo=onnx&logoColor=white)](backend/app/registry.py)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-1D63ED?style=for-the-badge&logo=docker&logoColor=white)](docker-compose.yml)
+[![MIT license](https://img.shields.io/badge/License-MIT-B45309?style=for-the-badge)](LICENSE)
+
+</div>
+
+---
 
 # DeepTrace
 
-**Investigate the digital. Understand the authentic.**
+A detector flagged a photograph. Which regions influenced the score? Did the file carry signed editing history? How much of the original recording did the model actually examine?
 
-DeepTrace is a local-first media investigation workstation by Amjad Azward. A synthetic image, a face edit and an ordinary recompression can leave different traces. DeepTrace keeps the original file, measured signals, detector outputs and recorded provenance together so an investigator can examine each finding independently.
+**DeepTrace** is a local-first media investigation workstation by **Amjad Azward**. Keep original files, forensic measurements, model outputs and review notes in one case. Inspect an image layer by layer, jump to individual video frames or listen to the exact speech window behind a score.
 
-[Installation](docs/installation.md) · [Implementation status](IMPLEMENTATION.md) · [Model cards](MODEL_CARD.md) · [API](docs/api-reference.md) · [Privacy](docs/privacy.md)
+> [!IMPORTANT]
+> Detector scores are uncalibrated. In local testing, the image classifier flagged a NASA photograph and the speech classifier missed synthesized speech. Review the [observed errors](MODEL_CARD.md) before interpreting a result.
 
-![Actual DeepTrace case showing a computed noise residual over an original programmatic illustration](frontend/public/preview.png)
+## Explore a case
 
-The screenshot shows a real run on the generated landscape fixture. Its score is uncalibrated. Neither detector scores nor content credentials prove authenticity. During local integration testing the image classifier flagged a NASA photograph and the speech classifier missed synthesized speech. Review [known limitations](MODEL_CARD.md) before using results.
+[![DeepTrace showing a noise residual over the original landscape illustration](frontend/public/preview.png)](frontend/public/preview.png)
+
+Reproduce the view above after [local setup](#start-locally). The sample is a programmatically drawn landscape. You can explore the forensic layers without installing a detector.
+
+1. Open **Investigations**, create a case and drop [range.png](frontend/public/range.png) into **Evidence**.
+2. Expand **Integrity** and select **Verify hashes**. Run the analysis, choose **Noise** and lower the opacity to compare the residual with the illustration.
+3. Look at the outline of the sun and the mountain ridges. Sharp edges produce a response even in a single drawing. Record that observation before interpreting the overlay.
+4. Save your notes and generate a report. Include visuals only if the intended recipients may see the underlying media.
+
+## Workspace gallery
+
+Select any screenshot for a full-size view. These captures use generated test media from a local installation.
+
+| [Investigation dashboard](docs/architecture.md) | [Video timeline](docs/video-forensics.md) |
+| --- | --- |
+| [![Dashboard with a sample investigation and completed job](docs/assets/dashboard.png)](docs/assets/dashboard.png) | [![Sampled video timeline, selected test frame and motion map](docs/assets/video.png)](docs/assets/video.png) |
+| Follow a case from upload through the processing queue. | Jump to a timestamp and compare the sampled frame with its motion map. |
+| **[Detector registry](docs/model-registry.md)** | **[Image laboratory](docs/image-forensics.md)** |
+| [![Installed image, face and speech models with sizes and licenses](docs/assets/models.png)](docs/assets/models.png) | [![Image layers, pixel inspection and independent findings](frontend/public/preview.png)](frontend/public/preview.png) |
+| Check the source, model size, license and verification state. | Inspect a residual, compare layers and review the RGB histogram. |
+
+<details>
+<summary><strong>Mobile preview</strong></summary>
+
+<p align="center"><img src="docs/assets/mobile.png" width="320" alt="DeepTrace landing page on a narrow phone screen" /></p>
+
+</details>
+
+## Read the evidence
+
+| Question | Where to look | Interpretation |
+| --- | --- | --- |
+| Which regions influenced the image score? | [Occlusion maps](docs/explainability.md) | The model runs again with each grid cell masked. A large change indicates sensitivity to that region. |
+| Which frames deserve a closer look? | [Video review](docs/video-forensics.md) | Up to five sampled frames are ranked by image score. Skipped frames remain unknown. |
+| How much speech contributed? | [Recording summary](docs/synthetic-speech.md) | Check the number and duration of eligible windows. Silence alone yields an inconclusive result. |
+| Was a file signed? | [Content credentials](docs/content-provenance.md) | Inspect signature validity and signer trust separately. Missing credentials are common. |
+| Can I reproduce the analysis? | [Run details](docs/report-generation.md) | Save the original digest, model revision, parameters and exported findings. |
+
+<details>
+<summary><strong>How DeepTrace summarizes speech windows</strong></summary>
+
+For each eligible segment, let $d_i$ be its original duration and $z_i$ the synthetic speech logit minus the human speech logit. DeepTrace computes a duration-weighted mean and applies the sigmoid function.
+
+$$
+s = \sigma\left(\frac{\sum_i d_i z_i}{\sum_i d_i}\right)
+$$
+
+Excluded windows contribute no weight. When all windows are excluded, the summary has no score. Inspect individual intervals because a brief change can be easy to miss in the aggregate.
+
+</details>
+
+---
 
 ## Start locally
 
@@ -44,7 +114,7 @@ make models-install MODELS="face speech"
 
 The [registry](docs/model-registry.md) verifies SHA-256 against pinned graph revisions. The [installation guide](docs/model-installation.md) describes local and offline operation. See the [publisher links and task limitations](MODEL_CARD.md). Weights stay outside Git. The default inference provider is CPU.
 
-## First investigation
+## Try the three media labs
 
 1. **Create a case.** Give it a name, add a description and select one-hour retention if appropriate. Drop an authorized file or one of the generated examples from artifacts/samples into Evidence. Check Integrity to verify the original.
 2. **Inspect an image.** Try range.png. Select available modules, enable occlusion for model explanations and run analysis. Toggle ELA, noise variance, FFT, DCT, RGB and match layers. Adjust opacity or compare side by side. Hover to sample a pixel.
@@ -77,6 +147,17 @@ flowchart LR
 ```
 
 The [architecture guide](docs/architecture.md) describes the ownership model and job lifecycle. The frontend uses React, strict TypeScript, Tailwind CSS, Lucide, Recharts, WaveSurfer, TanStack Query and Zustand. The Python backend uses FastAPI, SQLAlchemy, Alembic, Pillow, C2PA, ONNX Runtime and ReportLab. The forensic and inference modules live in backend/app to share the same validation and storage contracts.
+
+### Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [frontend](frontend) | App Router pages, evidence viewers, model controls and browser tests |
+| [backend/app](backend/app) | API, media processing, inference, research and reporting |
+| [backend/tests](backend/tests) | Workflow, format, credential and research tests |
+| [sdk/python](sdk/python) | Installable Python client and command-line tools |
+| [scripts](scripts) | Local launcher, diagnostics and deterministic sample generation |
+| [docs](docs) | Investigation guides, setup instructions and deployment notes |
 
 ## API and automation
 
@@ -113,11 +194,27 @@ make e2e
 
 CI runs on Linux without large checkpoint downloads. Optional tests skip when external files are absent. See [verification results and outstanding work](IMPLEMENTATION.md).
 
+### CPU measurements
+
+The following timings come from individual ONNX Runtime calls on an 8 GiB Apple silicon Mac. They exclude startup, preprocessing and queue time.
+
+| Model | Input | Forward time |
+| --- | --- | ---: |
+| CapCheck ViT | Synthetic 224-pixel test tensor | 82.94 ms |
+| Deep Fake Detector v2 | Frontal face crop | 80.23 ms |
+| GPTTrace WavLM v3 | Two eligible speech windows | 237.52 ms and 280.95 ms |
+
+See [test conditions and remaining gaps](IMPLEMENTATION.md) and [GitHub Actions](https://github.com/AmjadAzward/deep-trace/actions/workflows/ci.yml). These measurements describe runtime on one machine. They do not estimate detection accuracy.
+
 ## Hosting and privacy
 
 For self-hosting see [deployment instructions](docs/deployment.md). Create a private .env from .env.example, configure separate random database and owner secrets and run make docker-up. Use make docker-down to stop the stack. Keep workers and evidence on persistent infrastructure. A public internet deployment requires additional isolation and operational review.
 
 Local mode trusts anyone who can access the loopback service. Use private storage and segregate keys across owners. Review the [privacy policy](docs/privacy.md), [operator controls](docs/security.md), [responsible use](docs/responsible-ai.md) and [security reporting](SECURITY.md). This software does not establish legal chain of custody.
+
+## Documentation
+
+[CLI commands](docs/cli.md) · [Python SDK](docs/python-sdk.md) · [Model installation](docs/model-installation.md) · [Hardware](docs/hardware-requirements.md) · [Troubleshooting](docs/troubleshooting.md) · [Change log](CHANGELOG.md)
 
 ## Contributing and roadmap
 
