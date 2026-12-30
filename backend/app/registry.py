@@ -11,6 +11,7 @@ from pathlib import Path
 import onnxruntime as ort
 
 ROOT = Path(os.getenv("DEEPTRACE_HOME", "artifacts")).resolve()
+ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
 MODELS = Path(os.getenv("MODEL_DIR", ROOT / "models")).resolve()
 MODELS.mkdir(parents=True, exist_ok=True, mode=0o700)
 CATALOG = {

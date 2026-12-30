@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import platform
 import re
@@ -14,9 +15,9 @@ import psutil
 from PIL import ExifTags, Image
 
 DEMO = os.getenv("DEMO") == "1"
-MAX_BYTES = int(os.getenv("MAX_MB", "12" if DEMO else "80")) * 1024**2
+MAX_BYTES = min(int(os.getenv("MAX_MB", "80")), 12 if DEMO else 80) * 1024**2
 PIXELS = int(os.getenv("MAX_PIXELS", "16000000"))
-SECONDS = int(os.getenv("MAX_SECONDS", "30" if DEMO else "300"))
+SECONDS = min(int(os.getenv("MAX_SECONDS", "300")), 30 if DEMO else 300)
 Image.MAX_IMAGE_PIXELS = PIXELS
 FORMATS = {
     "image": "jpg jpeg png webp bmp tif tiff",
@@ -122,6 +123,8 @@ def clean(data):
         }
     if isinstance(data, (list, tuple)):
         return [clean(x) for x in data[:100]]
+    if isinstance(data, float) and not math.isfinite(data):
+        return None
     if isinstance(data, (float, int, bool)):
         return data
     return str(data)[:256]
@@ -204,7 +207,8 @@ def inspect(p: Path, mime: str) -> dict:
         raise ValueError("Unsupported extension or MIME mismatch")
     kind = expected.split("/")[0]
     if kind == "image":
-        with Image.open(p) as im:
+        allowed = ["JPEG", "PNG", "WEBP", "BMP", "TIFF"]
+        with Image.open(p, formats=allowed) as im:
             if (
                 im.get_format_mimetype() != expected
                 or im.width * im.height > PIXELS
@@ -212,7 +216,7 @@ def inspect(p: Path, mime: str) -> dict:
             ):
                 raise ValueError("Image format, resolution or frame limit")
             im.verify()
-        with Image.open(p) as im:
+        with Image.open(p, formats=allowed) as im:
             im.load()
             tags = im.getexif()
             meta = dict(
@@ -256,7 +260,7 @@ def inspect(p: Path, mime: str) -> dict:
         ):
             raise ValueError("Duration or stream mismatch")
         for v in videos:
-            if not 0 < v["width"] * v["height"] <= PIXELS:
+            if not 0 < v["width"] * v["height"] <= PIXELS or max(v["width"], v["height"]) > 8192:
                 raise ValueError("Video resolution limit")
         meta = dict(
             duration=duration, audio=audio, container=clean(probe["format"]), streams=clean(streams)

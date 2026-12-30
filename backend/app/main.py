@@ -10,7 +10,6 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import APIRouter, FastAPI, Form, HTTPException, Query, Request, UploadFile
@@ -95,9 +94,13 @@ async def guard(request: Request, call_next):
         )
 
     host = request.headers.get("host", "").split(":")[0]
-    if not KEYS and host not in ("localhost", "127.0.0.1", "testserver", "["):
+    if not KEYS and host not in ("localhost", "127.0.0.1", "testserver"):
         return error(403, "Local access only")
-    if request.headers.get("origin") and urlsplit(request.headers["origin"]).hostname != host:
+    origin = request.headers.get("origin")
+    permitted = {os.getenv("SITE_URL", "http://127.0.0.1:3000").rstrip("/")}
+    if not KEYS:
+        permitted.update(("http://localhost:3000", "http://127.0.0.1:3000"))
+    if origin and origin not in permitted and origin != str(request.base_url).rstrip("/"):
         return error(403, "Origin rejected")
     if request.headers.get("sec-fetch-site") == "cross-site":
         return error(403, "Cross-site access denied")
