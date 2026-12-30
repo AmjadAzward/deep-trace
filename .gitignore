@@ -18,3 +18,4 @@ datasets/
 *.sqlite*
 coverage/
 test-results/
+frontend/next-env.d.ts
