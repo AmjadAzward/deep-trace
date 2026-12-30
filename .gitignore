@@ -21,3 +21,4 @@ test-results/
 frontend/next-env.d.ts
 
 .vercel/
+frontend/public/ort/

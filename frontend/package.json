@@ -6,7 +6,9 @@
     "build": "next build",
     "start": "next start",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.ts"
+    "test": "node --experimental-strip-types --test tests/*.ts",
+    "prebuild": "node runtime.mjs",
+    "predev": "node runtime.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "6.0.1",
