@@ -64,6 +64,10 @@ def test_flow(client, samples, media, name, mime):
         assert result["segments"][0]["silent"] and "prediction" not in result["segments"][0]
         assert "spectrogram.png" in result["artifacts"]
     if media == "video":
+        expected = sorted(
+            [f["prediction"]["score"] for f in result["frames"] if "prediction" in f], reverse=True
+        )
+        assert [f["score"] for f in result["review_frames"]] == expected[:5]
         assert [f["time"] for f in result["frames"]] == pytest.approx([0, 1, 2], abs=0.09)
     report = post(client, "reports", investigation_id=case, visuals=True, metadata=True)
     for fmt, header in [

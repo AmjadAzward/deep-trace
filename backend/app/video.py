@@ -106,6 +106,15 @@ def analyze_video(p: Path, out: Path, cfg, tick, meta):
         samples_per_second=len(frames) / (time.perf_counter() - start),
         coverage="Frame-based only. All other frames unexamined.",
         scenes=[],
+        review_frames=sorted(
+            [
+                dict(position=i, time=f["time"], score=f["prediction"]["score"])
+                for i, f in enumerate(frames)
+                if "prediction" in f
+            ],
+            key=lambda r: r["score"],
+            reverse=True,
+        )[:5],
     )
     for i in range(scene + 1):
         group = [f for f in frames if f["scene"] == i]
