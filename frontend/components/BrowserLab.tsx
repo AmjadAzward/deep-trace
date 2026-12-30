@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { layers, pixels, signal, type Layer } from "../lib/measure";
+import Exports from "./Exports";
 import Detector, { type Prediction } from "./Detector";
 import { Download, ShieldCheck } from "lucide-react";
 
@@ -194,35 +195,30 @@ function Inspect({ file }: { file: File }) {
   }
   const fail = () =>
     warn("Unsupported codec or invalid media. Try another file.");
-  function exportFindings() {
-    const report = {
-      created: new Date().toISOString(),
-      name: file.name,
-      bytes: file.size,
-      type: file.type,
-      sha256: hash,
-      ...(kind === "image"
-        ? {
-            view: rendered,
-            dimensions: detail,
-            rgbHistogram: histogram,
-            prediction,
-          }
-        : kind === "audio"
-          ? { firstChannel: stats }
-          : { capture: detail }),
-      ...(include ? { notes } : {}),
-      limitations:
-        "Browser analysis. Any detector score is uncalibrated. No provenance verification. These results cannot establish authenticity.",
-    };
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-    );
-    a.download = "deeptrace-" + hash.slice(0, 12) + ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  }
+  const report = {
+    created: new Date().toISOString(),
+    name: file.name,
+    bytes: file.size,
+    type: file.type,
+    sha256: hash,
+    ...(kind === "image"
+      ? {
+          view: rendered,
+          dimensions: detail,
+          rgbHistogram: histogram,
+          prediction,
+        }
+      : kind === "audio"
+        ? { firstChannel: stats }
+        : { capture: detail }),
+    ...(include ? { notes } : {}),
+    limitations:
+      "Browser analysis. Any detector score is uncalibrated. No provenance verification. These results cannot establish authenticity.",
+  };
+  const ready =
+    !!hash &&
+    !error &&
+    !!(kind === "image" ? rendered : kind === "audio" ? stats : detail);
   if (!url) return <p>Reading file…</p>;
   return (
     <>
@@ -477,8 +473,8 @@ function Inspect({ file }: { file: File }) {
           </div>
         ))}
         <p>
-          Switching files or closing this tab clears notes. The JSON export
-          contains the filename, digest and current measurements.
+          Switching files or closing this tab clears notes. Each export contains
+          the filename, digest and current measurements.
         </p>
         <div className="row">
           <label>
@@ -489,18 +485,7 @@ function Inspect({ file }: { file: File }) {
             />
             Include notes
           </label>
-          <button
-            className="primary"
-            disabled={
-              !hash ||
-              !!error ||
-              !(kind === "image" ? rendered : kind === "audio" ? stats : detail)
-            }
-            onClick={exportFindings}
-          >
-            <Download />
-            Export JSON
-          </button>
+          <Exports report={report} disabled={!ready} />
         </div>
       </div>
     </>
