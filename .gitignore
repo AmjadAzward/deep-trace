@@ -19,3 +19,5 @@ datasets/
 coverage/
 test-results/
 frontend/next-env.d.ts
+
+.vercel/
