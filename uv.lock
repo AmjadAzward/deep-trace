@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = "==3.12.*"
 
+[manifest]
+members = [
+    "deeptrace-client",
+    "deeptrace-workstation",
+]
+
 [[package]]
 name = "alembic"
 version = "1.20.1"
@@ -414,6 +420,17 @@ wheels = [
 ]
 
 [[package]]
+name = "deeptrace-client"
+version = "0.1.0"
+source = { editable = "sdk/python" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27,<1" }]
+
+[[package]]
 name = "deeptrace-workstation"
 version = "0.1.0"
 source = { virtual = "." }
@@ -455,6 +472,7 @@ training = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "deeptrace-client" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -493,6 +511,7 @@ provides-extras = ["full", "training"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "deeptrace-client", editable = "sdk/python" },
     { name = "pytest" },
     { name = "ruff" },
 ]
