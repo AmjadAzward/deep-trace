@@ -3,7 +3,7 @@ name = "deeptrace-workstation"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
- "fastapi","uvicorn","python-multipart","sqlalchemy","alembic","psutil","pillow","numpy","scipy","opencv-python-headless","httpx","reportlab","onnxruntime","webrtcvad-wheels","c2pa-python","filetype","scikit-learn",
+ "fastapi","uvicorn","python-multipart","sqlalchemy","alembic","psutil","pillow","numpy","scipy","opencv-python-headless<5","httpx","reportlab","onnxruntime","webrtcvad-wheels","c2pa-python","filetype","scikit-learn",
  "ffmpeg-binaries; sys_platform == 'darwin'"
 ]
 [project.optional-dependencies]
