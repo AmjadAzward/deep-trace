@@ -25,7 +25,7 @@ models-install: models-list
 seed:
 	.venv/bin/python -m scripts.samples
 e2e:
-	cd frontend && node tests/workflow.mjs && node tests/media.mjs
+	cd frontend && node tests/workflow.mjs && node tests/media.mjs && node tests/browser-lab.mjs
 docker-up:
 	docker compose up -d --build
 docker-down:
