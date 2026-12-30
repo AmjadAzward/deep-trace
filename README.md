@@ -31,6 +31,10 @@ A detector flagged a photograph. Which regions influenced the score? Did the fil
 
 [Open the browser lab](https://deep-trace-mu.vercel.app/dashboard) and select **Try sample image**. Change JPEG quality, choose **Recalculate** and save the difference layer as a PNG. You can also open a local file up to 25 MiB to calculate SHA-256, inspect a waveform or capture a video frame. Files stay in the browser tab. Playback depends on browser codec support. For example, Chromium accepted our WebM fixture but could not decode an MPEG-4 Part 2 clip in an MP4 container.
 
+Use **Analysis layer** to switch between edge strength, luminance, individual RGB channels and JPEG differences. Inspect working pixels and color histograms, or paste a reference hash under **Compare SHA-256**. For audio, click the waveform to seek, adjust playback speed and check peak amplitude and RMS. Audio and video notes capture the current playback time. Click a saved timestamp to return to it.
+
+**Export JSON** saves the filename, digest and measurements. Notes stay out of the export unless you select **Include notes**. Switching files or closing the tab clears the notes.
+
 The [live Vercel edition](https://deep-trace-mu.vercel.app/) runs without a server-side analysis worker. For case storage, ONNX detectors, C2PA verification and reports, use the [full self-hosted workspace](#start-locally) shown below.
 
 ## Explore a case
