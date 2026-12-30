@@ -19,13 +19,17 @@ The original [project brief](info.md) remains intact. This is a working local im
 ## Verified locally
 
 - Apple silicon macOS, arm64, 8 GiB RAM, CPython 3.12.16 and Node 25.9.0. CPUExecutionProvider performed all detector tests. Next.js production build, Python compilation, strict TypeScript, Ruff checks and Alembic upgrade and schema comparison passed.
-- 34 Python tests passed with three installed model files and four official external C2PA test fixtures. Two Node checks passed. The test client emits a deprecation warning about httpx. Missing optional assets cause explicit skips elsewhere.
+- 35 Python tests passed with three installed model files and four official external C2PA test fixtures. Two Node checks passed. The test client emits a deprecation warning about httpx. Missing optional assets cause explicit skips elsewhere.
 - Browser checks exercised investigation creation, upload, analysis, layer controls, report generation, PDF download, audio and video timeline controls and deletion. Ten routes were inspected at 390 px viewport width. No physical mobile device was tested.
 - The local suite accepted static JPEG, PNG, WebP, BMP, TIFF, MP4, MOV, AVI, MKV, WebM, WAV, MP3, FLAC, M4A and OGG fixtures. These are representative encodings only. Browser codec support varies.
 - Pillow and FFprobe returned real dimensions, durations and stream fields. Image tests covered histograms, compression, frequency, noise and channels. Video checks covered timestamped sampling. Audio tests exercised silent input, waveform and spectral processing. The API generated and served all four report formats. The SDK also verified report download and cleanup.
 - External [C2PA SDK fixtures](https://github.com/contentauth/c2pa-rs/tree/main/sdk/tests/fixtures) exercised valid signatures with untrusted signers, invalid signatures, an ingredient and missing credentials. This is local verification without an independently configured trust list.
 - A synthetic six-item API exercise passed evaluation, held-out temperature fitting, JPEG robustness, opt-in classifier fitting and JSON export. Artificial labels tested code paths only. No accuracy result is claimed. A separate check confirmed cancellation and default exclusion of private notes.
 - Test cases were deleted after local browser and SDK runs. The three optional graphs and generated fixtures remain local under the ignored artifacts directory.
+
+## Recording and frame review
+
+The audio summary weights same-model logits by the duration of eligible segments. Browser checks confirmed zero scored windows on silence. A separate local speech fixture produced three eligible windows out of four, and the JSON report retained the exact summary. A Chromium run selected each of the five highest-scoring samples in a test video and verified the displayed frame index against the timestamp and score in the API response. These exercises measure integration only.
 
 ## Detector checks
 
