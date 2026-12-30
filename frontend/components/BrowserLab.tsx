@@ -1,9 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { layers, pixels, type Layer } from "../lib/measure";
+import { layers, pixels, signal, type Layer } from "../lib/measure";
 import { Download, ShieldCheck } from "lucide-react";
 
-function Scope({ url }: { url: string }) {
+type AudioInfo = ReturnType<typeof signal> & {
+  duration: number;
+  decodedRate: number;
+  channels: number;
+};
+function Scope({
+  url,
+  player,
+  measure,
+}: {
+  url: string;
+  player: React.RefObject<HTMLAudioElement | null>;
+  measure: (v: AudioInfo) => void;
+}) {
+  const [time, seek] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -16,6 +30,12 @@ function Scope({ url }: { url: string }) {
         if (!active) return;
         const data = buffer.getChannelData(0),
           g = canvas.current!.getContext("2d")!;
+        measure({
+          ...signal(data),
+          duration: buffer.duration,
+          decodedRate: buffer.sampleRate,
+          channels: buffer.numberOfChannels,
+        });
         g.fillStyle = "#22d3ee";
         for (let i = 0; i < 1000; i++) {
           let amplitude = 0;
@@ -35,12 +55,46 @@ function Scope({ url }: { url: string }) {
       active = false;
       void ctx.close();
     };
-  }, [url]);
+  }, [url, measure]);
   return (
     <>
-      <audio src={url} controls />
-      <p>Peak amplitude · first channel</p>
-      <canvas className="wide" width="1000" height="180" ref={canvas} />
+      <audio
+        src={url}
+        ref={player}
+        controls
+        onTimeUpdate={(e) => seek(e.currentTarget.currentTime)}
+      />
+      <label>
+        Playback speed
+        <select
+          defaultValue="1"
+          onChange={(e) => {
+            if (player.current) player.current.playbackRate = +e.target.value;
+          }}
+        >
+          {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
+            <option value={v} key={v}>
+              {v}×
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        Peak amplitude · first channel · click to seek · {time.toFixed(2)} s
+      </p>
+      <canvas
+        style={{ cursor: "crosshair" }}
+        onClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect(),
+            a = player.current;
+          if (a && Number.isFinite(a.duration))
+            a.currentTime = (a.duration * (e.clientX - box.left)) / box.width;
+        }}
+        className="wide"
+        width="1000"
+        height="180"
+        ref={canvas}
+      />
       {error}
     </>
   );
@@ -50,6 +104,8 @@ function Inspect({ file }: { file: File }) {
     [hash, digest] = useState(""),
     [detail, describe] = useState(""),
     [error, warn] = useState("");
+  const audio = useRef<HTMLAudioElement>(null);
+  const [stats, measure] = useState<AudioInfo>();
   const [quality, q] = useState(85);
   const [mode, choose] = useState<Layer>(layers[0]);
   const [histogram, bins] = useState<number[][]>([]);
@@ -144,7 +200,31 @@ function Inspect({ file }: { file: File }) {
       </div>
       {kind === "audio" ? (
         <div className="card">
-          <Scope url={url} />
+          <Scope url={url} player={audio} measure={measure} />
+          {stats && (
+            <>
+              <div className="grid3">
+                {Object.entries({
+                  Duration: stats.duration.toFixed(2) + " s",
+                  "Decoded sample rate": stats.decodedRate + " Hz",
+                  Channels: stats.channels,
+                  "Peak amplitude": stats.peak.toFixed(5),
+                  RMS: stats.rms.toFixed(5),
+                  "Near full scale": stats.nearFullScale + " samples",
+                  "Zero crossings": stats.crossings,
+                }).map(([label, v]) => (
+                  <div className="card" key={label}>
+                    <small>{label}</small>
+                    <b>{v}</b>
+                  </div>
+                ))}
+              </div>
+              <p>
+                Measurements use the first decoded channel. Samples at or above
+                99.9% of full scale can occur without clipping.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid2">
