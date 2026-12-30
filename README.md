@@ -2,7 +2,7 @@
 
 <a href="https://deep-trace-mu.vercel.app/"><img src="docs/assets/banner.svg" alt="DeepTrace — Investigate the digital. Understand the authentic." width="100%" /></a>
 
-[**Open live lab**](https://deep-trace-mu.vercel.app/dashboard) · [Explore a case](#explore-a-case) · [Workspace gallery](#workspace-gallery) · [**Quick start**](#start-locally) · [Model cards](MODEL_CARD.md) · [API reference](docs/api-reference.md) · [Docker](docs/deployment.md)
+[**Open live lab**](https://deep-trace-mu.vercel.app/browser) · [Explore a case](#explore-a-case) · [Workspace gallery](#workspace-gallery) · [**Quick start**](#start-locally) · [Model cards](MODEL_CARD.md) · [API reference](docs/api-reference.md) · [Docker](docs/deployment.md)
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16_App_Router-101827?style=for-the-badge&logo=nextdotjs&logoColor=white)](frontend/app)
 [![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](frontend/components)
@@ -29,13 +29,17 @@ A detector flagged a photograph. Which regions influenced the score? Did the fil
 
 ## Try DeepTrace online
 
-[Open the browser lab](https://deep-trace-mu.vercel.app/dashboard) and select **Try sample image**. Change JPEG quality, choose **Recalculate** and save the difference layer as a PNG. You can also open a local file up to 25 MiB to calculate SHA-256, inspect a waveform or capture a video frame. Files stay in the browser tab. Playback depends on browser codec support. For example, Chromium accepted our WebM fixture but could not decode an MPEG-4 Part 2 clip in an MP4 container.
+[Open the browser lab](https://deep-trace-mu.vercel.app/browser) and select **Try sample image**. Change JPEG quality, choose **Recalculate** and save the difference layer as a PNG. You can also open a local file up to 25 MiB to calculate SHA-256, inspect a waveform or capture a video frame. Files stay in the browser tab. Playback depends on browser codec support. For example, Chromium accepted our WebM fixture but could not decode an MPEG-4 Part 2 clip in an MP4 container.
 
 Use **Analysis layer** to switch between edge strength, luminance, individual RGB channels and JPEG differences. Inspect working pixels and color histograms, or paste a reference hash under **Compare SHA-256**. For audio, click the waveform to seek, adjust playback speed and check peak amplitude and RMS. Audio and video notes capture the current playback time. Click a saved timestamp to return to it.
 
-**Export JSON** saves the filename, digest and measurements. Notes stay out of the export unless you select **Include notes**. Switching files or closing the tab clears the notes.
+### Detect, save and export on your device
 
-The [live Vercel edition](https://deep-trace-mu.vercel.app/) runs without a server-side analysis worker. For case storage, ONNX detectors, C2PA verification and reports, use the [full self-hosted workspace](#start-locally) shown below.
+- **Run image detector** downloads the pinned [CapCheck ViT graph](MODEL_CARD.md) from Hugging Face on demand (87.3 MB) and loads the WebAssembly runtime (about 14 MB). The worker verifies the graph's SHA-256 before inference. The uncalibrated score can be wrong. Use **Clear model cache** to remove the locally cached graph.
+- **Download PDF** or **Export JSON** captures the current findings, filename, digest and any completed image detector result. Image PDFs include the RGB histogram. Select **Include notes** to include your observations.
+- **Save locally** creates a snapshot in this browser's IndexedDB, with the same note preference. Search **Local history** by filename, digest or note. Reopen an entry to export or delete it. No original media is stored. Save before changing files or closing the tab.
+
+The [live Vercel edition](https://deep-trace-mu.vercel.app/) runs without a server-side analysis worker. For server-side cases, face and speech models, C2PA verification or full investigation reports, use the [self-hosted workspace](#start-locally) shown below.
 
 ## Explore a case
 
