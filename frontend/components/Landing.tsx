@@ -10,7 +10,11 @@ import {
   Boxes,
   Focus,
 } from "lucide-react";
-export default function Landing() {
+export default function Landing({
+  browserOnly = false,
+}: {
+  browserOnly?: boolean;
+}) {
   const [boundary, set] = useState(57);
   return (
     <div className="landing">
@@ -20,11 +24,13 @@ export default function Landing() {
           DeepTrace
         </a>
         <a href="/docs">Documentation</a>
-        <a href="https://github.com/AmjadAzward/deep-trace">
-          GitHub <ArrowUpRight />
-        </a>
+        {!browserOnly && (
+          <a href="https://github.com/AmjadAzward/deep-trace">
+            GitHub <ArrowUpRight />
+          </a>
+        )}
         <a className="button" href="/dashboard">
-          Open workspace <ArrowRight />
+          {browserOnly ? "Open browser lab" : "Open workspace"} <ArrowRight />
         </a>
       </header>
       <main>
@@ -37,12 +43,14 @@ export default function Landing() {
               <span>Understand the authentic.</span>
             </h1>
             <p>
-              Inspect images, video and speech with local detectors. Trace each
-              observation back to the original file and export your findings.
+              {browserOnly
+                ? "Inspect image compression, capture video frames and explore audio waveforms. Your files stay in your browser."
+                : "Inspect images, video and speech with local detectors. Trace each observation back to the original file and export your findings."}
             </p>
             <div className="row">
               <a className="primary button" href="/investigations">
-                Start an investigation <ArrowRight />
+                {browserOnly ? "Inspect media" : "Start an investigation"}{" "}
+                <ArrowRight />
               </a>
               <a href="/docs">Read the guide</a>
             </div>
@@ -100,13 +108,27 @@ export default function Landing() {
               <h3>
                 {t} <ArrowUpRight />
               </h3>
-              <p>{p}</p>
+              <p>
+                {browserOnly
+                  ? (
+                      {
+                        image: "Compare a JPEG residual with your original.",
+                        video: "Seek to a moment and save a frame.",
+                        audio: "Listen and inspect the waveform.",
+                      } as Record<string, string>
+                    )[id]
+                  : p}
+              </p>
             </a>
           ))}
         </div>
         <div className="row foot">
-          <ShieldCheck /> Local processing & C2PA <Focus /> Occlusion
-          explanations <Boxes /> Next.js · FastAPI · ONNX Runtime
+          <ShieldCheck />{" "}
+          {browserOnly
+            ? "Browser processing · Self-hosted edition shown below"
+            : "Local processing & C2PA"}{" "}
+          <Focus /> Occlusion explanations <Boxes /> Next.js · FastAPI · ONNX
+          Runtime
         </div>
         <a href="/dashboard">
           <img

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Workstation from "../../components/Workstation";
+import BrowserLab from "../../components/BrowserLab";
 import Landing from "../../components/Landing";
 export default async function Page({
   params,
@@ -7,7 +8,8 @@ export default async function Page({
   params: Promise<{ slug?: string[] }>;
 }) {
   const [section, id, extra] = (await params).slug || [];
-  if (!section) return <Landing />;
+  const browserOnly = Boolean(process.env.VERCEL && !process.env.API_ORIGIN);
+  if (!section) return <Landing browserOnly={browserOnly} />;
   if (
     extra ||
     !"dashboard investigations analyze results forensics metadata provenance compare live models research datasets reports jobs api-playground settings docs about"
@@ -15,5 +17,6 @@ export default async function Page({
       .includes(section)
   )
     notFound();
+  if (browserOnly) return <BrowserLab section={section} id={id} />;
   return <Workstation section={section} id={id} />;
 }
