@@ -296,6 +296,11 @@ function Movie({ src, r, root }: { src: string; r: Row; root: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [index, set] = useState(0);
   const f = r.frames?.[index];
+  function seek(i: number) {
+    set(i);
+    ref.current!.pause();
+    ref.current!.currentTime = r.frames[i].time;
+  }
   function step(n: number) {
     const el = ref.current!;
     el.pause();
@@ -320,13 +325,23 @@ function Movie({ src, r, root }: { src: string; r: Row; root: string }) {
           <p>
             {r.coverage} Gray indicates visual change, cyan shows image scores.
           </p>
-          <Timeline
-            rows={r.frames}
-            seek={(i) => {
-              set(i);
-              ref.current!.currentTime = r.frames[i].time;
-            }}
-          />
+          <Timeline rows={r.frames} seek={seek} />
+          {r.review_frames?.length > 0 && (
+            <details>
+              <summary>Highest image scores · sampled frames</summary>
+              <p>
+                Review each sample in context. Ranking does not establish
+                manipulation.
+              </p>
+              <div className="scroll">
+                {r.review_frames.map((v: Row) => (
+                  <button key={v.position} onClick={() => seek(v.position)}>
+                    {v.time.toFixed(2)}s · {v.score.toFixed(3)}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
           <div className="grid2">
             <a href={root + f.file} download>
               <img src={root + f.file} alt="Selected frame" />
@@ -424,6 +439,18 @@ function Sound({ src, r, root }: { src: string; r: Row; root: string }) {
               api.current?.play(s.start, s.end);
             }}
           />
+          {r.speech_summary && (
+            <div className="card">
+              <small>RECORDING · SPEECH</small>
+              <b>{r.speech_summary.score?.toFixed(4) ?? "Inconclusive"}</b>
+              <p>
+                {r.speech_summary.scored} of {r.speech_summary.total} windows
+                scored · {r.speech_summary.scored_seconds.toFixed(2)} s
+              </p>
+              <p>{r.speech_summary.method}</p>
+            </div>
+          )}
+          <small>SELECTED SEGMENT</small>
           <Score p={seg.prediction} />
           <p>{seg.status}</p>
           <details>
