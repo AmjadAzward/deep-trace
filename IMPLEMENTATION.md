@@ -47,7 +47,7 @@ These are individual forward calls, excluding preprocessing, graph initializatio
 - **Research.** Small experiments use manually labeled evidence and export JSON. No restricted dataset imports, persistent run registry, training cancellation, automatic registration, GPU fine-tuning, large training jobs or video and audio robustness sweeps. Group selection depends on the investigator.
 - **Workstation.** Comparison supports manually selected runs, joint playback start and image differencing. It does not register files or synchronize clocks continuously. Small screens use stacking and a navigation drawer. Some views expose detailed JSON. Metadata filtering omits precise GPS by default without a reveal option. No owner-to-owner sharing.
 - **Infrastructure.** Local storage and SQL JSON records replace a separate table for each finding. Research and report requests use server threads. The supported topology uses one API process and one worker. There is no S3 backend, hardened native-decoder sandbox, identity provider, guaranteed secure erase or legally certified audit log.
-- **Unverified.** Physical webcam capture, optional local ExifTool extraction, Intel Mac compatibility, GPU execution, high load and public hosting. No public deployment was made.
+- **Unverified.** Physical webcam capture, optional local ExifTool extraction, Intel Mac compatibility, GPU execution, high load and public hosting of the full backend. The [Vercel browser lab](https://deep-trace-mu.vercel.app/) was tested independently with image, WAV and WebM inputs.
 
 ## Reproduction
 

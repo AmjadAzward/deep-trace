@@ -24,7 +24,7 @@ make docker-up and make docker-down wrap the start and stop commands. Use the we
 
 Build Next.js for a persistent Node host with API_ORIGIN set to an internal FastAPI address and SITE_URL set to the browser origin. Use that same SITE_URL on the backend, set HOSTED=1, SECURE_COOKIES=1 and configure DEEPTRACE_KEYS. Terminate TLS at a trusted proxy. Restrict upstream access, preserve long-lived event streams and set request size and time limits. Use a private database, broker and volume. Authenticate every investigator individually. The API key mode lacks an identity provider, recovery and key rotation tooling.
 
-For a hosted frontend such as Vercel, check the host's request-size and streaming constraints before selecting it. Keep workers, database, broker and evidence on persistent infrastructure. No public endpoint has been provisioned. Do not expose the current build to untrusted internet uploads without further isolation and review. DEMO=1 requires keys, limits file duration and size, shortens case retention and disables research. Do not distribute a shared key.
+For a hosted frontend such as Vercel, check the host's request-size and streaming constraints before selecting it. Keep workers, database, broker and evidence on persistent infrastructure. The [public Vercel deployment](https://deep-trace-mu.vercel.app/) builds from frontend on main with API_ORIGIN unset. In that mode the browser handles local media and there is no FastAPI proxy. Do not expose the current build to untrusted internet uploads without further isolation and review. DEMO=1 requires keys, limits file duration and size, shortens case retention and disables research. Do not distribute a shared key.
 
 ## Optional accelerators
 
