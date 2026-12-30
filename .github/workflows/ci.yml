@@ -36,6 +36,7 @@ jobs:
           .venv/bin/uvicorn backend.app.main:app &
           npm --prefix frontend run start -- --hostname 127.0.0.1 &
           curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/v1/health
+          make seed
           make e2e
       - name: Check Compose configuration
         run: DEEPTRACE_KEYS=$(openssl rand -hex 32) POSTGRES_PASSWORD=$(openssl rand -hex 32) docker compose config --quiet
@@ -51,7 +52,7 @@ jobs:
           export POSTGRES_PASSWORD=$(openssl rand -hex 32)
           export DEEPTRACE_KEYS=$(openssl rand -hex 32)
           trap 'docker compose down -v' EXIT
-          docker compose up --build --wait --wait-timeout 150
+          docker compose up --build --wait --wait-timeout 150 || { docker compose logs --tail 25 web api worker; exit 1; }
           endpoint=http://127.0.0.1:3000/api/v1
           curl -fsS --retry 10 --retry-connrefused --retry-delay 2 "$endpoint/health"
           call() { curl --fail-with-body -sS -H "x-api-key: $DEEPTRACE_KEYS" "$@"; }
