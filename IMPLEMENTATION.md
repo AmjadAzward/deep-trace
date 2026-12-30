@@ -48,3 +48,7 @@ These are individual forward calls, excluding preprocessing, graph initializatio
 ## Reproduction
 
 Use [installation](docs/installation.md), [model setup](docs/model-installation.md) and [deployment](docs/deployment.md). Run make test with C2PA_FIXTURES set to the official local test directory, then make build. With a running server, generated samples and Playwright Chromium installed, run make e2e. Never use case evidence for training without separate authorization.
+
+## Linux CI
+
+[GitHub Actions run 52672350975](https://github.com/AmjadAzward/deep-trace/actions/runs/52672350975) passed both jobs. The CPU job built the app and ran tests and Chromium workflows without optional models. The Compose job built and started Next.js, FastAPI, PostgreSQL, Redis and Celery, waited for the web proxy to reach the API, used a temporary key to create a case and upload a generated illustration, waited for worker completion and deleted the case. Docker was unavailable locally. The Linux runner supplied the deployment verification.
