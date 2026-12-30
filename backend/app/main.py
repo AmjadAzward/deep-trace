@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from . import jobs, media, reports
 from . import registry as reg
 from . import store as db
+from .research import router as research_router
 
 KEYS = os.getenv("DEEPTRACE_KEYS", "").split(",") if os.getenv("DEEPTRACE_KEYS") else []
 if (os.getenv("HOSTED") == "1" or media.DEMO) and (not KEYS or min(map(len, KEYS)) < 24):
@@ -487,4 +488,5 @@ def delete(request: Request, kind: Literal["investigations", "evidence", "report
     return {"deleted": uid}
 
 
+app.include_router(research_router, prefix="/api/v1")
 app.include_router(api)
