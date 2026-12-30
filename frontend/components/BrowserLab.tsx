@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { layers, pixels, signal, type Layer } from "../lib/measure";
+import Detector, { type Prediction } from "./Detector";
 import { Download, ShieldCheck } from "lucide-react";
 
 type AudioInfo = ReturnType<typeof signal> & {
@@ -105,6 +106,7 @@ function Inspect({ file }: { file: File }) {
     [detail, describe] = useState(""),
     [error, warn] = useState("");
   const audio = useRef<HTMLAudioElement>(null);
+  const [prediction, predict] = useState<Prediction>();
   const [stats, measure] = useState<AudioInfo>();
   const [notes, annotate] = useState<
     { seconds: number | null; text: string; view: string }[]
@@ -200,13 +202,18 @@ function Inspect({ file }: { file: File }) {
       type: file.type,
       sha256: hash,
       ...(kind === "image"
-        ? { view: rendered, dimensions: detail, rgbHistogram: histogram }
+        ? {
+            view: rendered,
+            dimensions: detail,
+            rgbHistogram: histogram,
+            prediction,
+          }
         : kind === "audio"
           ? { firstChannel: stats }
           : { capture: detail }),
       ...(include ? { notes } : {}),
       limitations:
-        "Browser measurements only. No model inference or provenance verification. These results cannot establish authenticity.",
+        "Browser analysis. Any detector score is uncalibrated. No provenance verification. These results cannot establish authenticity.",
     };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
@@ -406,6 +413,9 @@ function Inspect({ file }: { file: File }) {
           </div>
         </div>
       )}
+      {kind === "image" && detail && (
+        <Detector source={source} result={prediction} complete={predict} />
+      )}
       <div className="card">
         <small>REVIEW NOTES</small>
         <form
@@ -538,8 +548,9 @@ export default function BrowserLab({
           <small>PUBLIC EDITION · BROWSER ONLY</small>
           <h1>{section === "docs" ? "Field guide" : "Inspect media"}</h1>
           <p>
-            <ShieldCheck /> Files stay in this browser tab. AI detectors, case
-            storage, C2PA and PDF reports require the self-hosted application.
+            <ShieldCheck /> Analyze files on your device. Image detection is
+            optional. Speech models and C2PA verification require the
+            self-hosted application.
           </p>
         </div>
         {section !== "docs" && (
