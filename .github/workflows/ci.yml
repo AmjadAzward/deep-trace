@@ -1,0 +1,38 @@
+name: Verify DeepTrace
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.14.0"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: make setup
+      - run: make verify-system
+      - run: .venv/bin/alembic check
+      - run: make test
+      - run: make build
+      - run: cd frontend && npx playwright install --with-deps chromium --only-shell
+      - name: Exercise the case and PDF workflow without downloading checkpoints
+        run: |
+          .venv/bin/uvicorn backend.app.main:app &
+          npm --prefix frontend run start -- --hostname 127.0.0.1 &
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/v1/health
+          make e2e
+      - name: Check Compose configuration
+        run: DEEPTRACE_KEYS=$(openssl rand -hex 32) POSTGRES_PASSWORD=$(openssl rand -hex 32) docker compose config --quiet
