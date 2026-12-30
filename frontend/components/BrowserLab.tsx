@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { layers, pixels, signal, type Layer } from "../lib/measure";
+import LocalHistory, { SaveSnapshot } from "./LocalHistory";
 import Exports from "./Exports";
 import Detector, { type Prediction } from "./Detector";
 import { Download, ShieldCheck } from "lucide-react";
@@ -473,8 +474,9 @@ function Inspect({ file }: { file: File }) {
           </div>
         ))}
         <p>
-          Switching files or closing this tab clears notes. Each export contains
-          the filename, digest and current measurements.
+          Switching files or closing this tab clears unsaved notes. Each
+          snapshot or export contains the filename, digest and current
+          measurements.
         </p>
         <div className="row">
           <label>
@@ -486,6 +488,7 @@ function Inspect({ file }: { file: File }) {
             Include notes
           </label>
           <Exports report={report} disabled={!ready} />
+          <SaveSnapshot report={report} disabled={!ready} />
         </div>
       </div>
     </>
@@ -577,6 +580,7 @@ export default function BrowserLab({
               {error && <p role="alert">{error}</p>}
             </div>
             {file && <Inspect key={revision} file={file} />}
+            <LocalHistory />
           </>
         )}
         <div className="card">
